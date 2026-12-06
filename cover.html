@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  @page { margin: 0 }
+  html,body{margin:0;padding:0}
+  body{width:1600px;height:900px;overflow:hidden;
+    font-family:"Source Han Sans SC","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif;
+    background:radial-gradient(1200px 700px at 82% 12%, #1f3a55 0%, #16283c 46%, #0f1b29 100%);
+    color:#eef3f8;position:relative}
+  .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:64px 64px}
+  .wrap{position:relative;padding:96px 100px 0}
+  .kicker{display:flex;align-items:center;gap:14px;font-size:22px;letter-spacing:.16em;color:#c9a06a}
+  .kicker i{display:block;width:44px;height:2px;background:#b4782d}
+  h1{margin:34px 0 0;font-size:104px;line-height:1.04;letter-spacing:.02em;font-weight:800}
+  h1 em{font-style:normal;color:#e2b273}
+  .sub{margin-top:30px;font-size:34px;line-height:1.5;color:#b9c8d6;font-weight:400}
+  .chips{display:flex;gap:18px;margin-top:56px}
+  .chip{border:1px solid rgba(226,178,115,.45);background:rgba(226,178,115,.08);
+    padding:16px 26px;border-radius:10px;font-size:24px;color:#f0dcc0}
+  .foot{position:absolute;left:100px;right:100px;bottom:66px;display:flex;justify-content:space-between;align-items:flex-end;
+    font-size:22px;color:#8fa3b6;border-top:1px solid rgba(255,255,255,.12);padding-top:26px}
+  .foot b{color:#e6edf4;font-weight:600}
+  .badge{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+  .badge span{font-size:20px;color:#c9a06a;letter-spacing:.08em}
+  
+</style></head>
+<body>
+<div class="grid"></div>
+<div class="wrap">
+  <div class="kicker"><i></i>ZHIHU HACKATHON S3 · AI × 知识与探索</div>
+  <h1>财报<em>慧眼</em></h1>
+  <div class="sub">把年报“主要会计数据”变成可复核的一行行<br>提取 → 规则复算 → 点击回原文定位</div>
+  <div class="chips">
+    <div class="chip">浏览器本地解析，文件不上传</div>
+    <div class="chip">同比自己算，对齐披露值</div>
+    <div class="chip">每条可回原页核对</div>
+  </div>
+</div>
+<div class="foot">
+  <div><b>财报慧眼 · AI 财报速读助手</b>　｜　单文件前端 · pdf.js · 无后端</div>
+  <div class="badge"><span>湾区共创季 · 可运行原型</span><div>2026.12</div></div>
+</div>
+</body></html>
