@@ -28,7 +28,7 @@
       <p class="drop-sub">也可以选择文件，或用内置样例直接试</p>
       <div class="drop-actions">
         <button id="pick" class="btn primary">选择 PDF 文件</button>
-        <button id="sample" class="btn ghost">用内置样例</button>
+        <button id="sample" class="btn ghost">用内置样例（演示）</button>
       </div>
       <input id="file" type="file" accept="application/pdf" hidden />
       <p id="fname" class="fname"></p>
@@ -39,7 +39,7 @@
       <div class="meta-row"><span>报告期</span><b id="m-period">—</b></div>
       <div class="meta-row"><span>金额单位</span><b id="m-unit">—</b></div>
       <div class="meta-row"><span>报告页数</span><b id="m-pages">—</b></div>
-      <div class="meta-row"><span>核对通过</span><b id="m-pass">—</b></div>
+      <div class="meta-row"><span>规则比对一致</span><b id="m-pass">—</b></div>
     </div>
 
     <div class="steps">
@@ -66,8 +66,8 @@
             <th class="num">本期</th>
             <th class="num">上期</th>
             <th class="num">程序复算同比</th>
-            <th class="num">报告披露</th>
-            <th>核对</th>
+            <th class="num">披露同比</th>
+            <th>规则比对</th>
             <th>出处</th>
           </tr>
         </thead>
@@ -76,6 +76,7 @@
         </tbody>
       </table>
     </div>
+    <p class="table-note">状态是"复算值与披露值在同一精度上是否一致"的规则判断结果，不是审计结论，也不等于人工已复核。带 * 的披露值是按"本期比上年增减"列位推断的，需对照原文确认。</p>
 
     <div id="banner" class="banner" hidden></div>
 
@@ -95,8 +96,10 @@
 </main>
 
 <footer class="foot">
-  <p><b>口径与边界：</b>本原型只做三件事——从公开年报中提取指定科目、按固定口径用程序复算同比、把每个数值定位回原报告页码。同比一律由脚本计算并与报告披露值对照，差异超过 0.06 个百分点即标记"需人工核对"；识别不足的记录不给猜测值。不提供解读、评级、目标价或任何投资结论，读到的数字请回原报告复核。</p>
-  <p class="foot-dim">样本：公开渠道披露的 A 股年度报告。当前版本覆盖"主要会计数据"表内的 4 个科目，暂不覆盖季报、港股与境外报表格式。</p>
+  <p><b>口径与边界：</b>本原型只做三件事——从公开年报中提取指定科目、按固定口径用程序复算同比、把每个数值定位回原报告页码行。同比一律由脚本计算，并与报告披露值按同一精度（两位小数）对齐比较：一致记"复算一致"，不一致或取不到披露值就标"需人工核对／仅复算"，不给结论性判断。不提供解读、评级、目标价或任何投资结论。</p>
+  <p><b>支持范围：</b>只覆盖"主要会计数据"表内的 4 个科目，识别范围限报告前 40 页；纯扫描件（无文字层）不支持 OCR，会直接提示需人工核对；金额单位认不出时不做换算、全部标记人工核对。</p>
+  <p><b>关于文件：</b>用户选择的 PDF 由浏览器本地读取并解析，本应用代码未将该文件上传到业务服务器；加载网页资源与内置样例仍会产生常规网络请求。</p>
+  <p class="foot-dim">样本：公开渠道披露的 A 股年度报告。内置样例仅用于演示流程，不代表评测结果。</p>
 </footer>
 
 <script type="module" src="./app.js"></script>

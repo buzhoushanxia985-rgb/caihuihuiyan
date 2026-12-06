@@ -98,6 +98,8 @@ tbody tr.sel{background:#FBF6EE;box-shadow:inset 3px 0 0 var(--gold)}
 .subject{min-width:180px}
 .flag{color:var(--bad);font-size:12px;margin-left:6px}
 .empty td{color:var(--dim);text-align:center;padding:26px 10px}
+.table-note{margin:8px 2px 0;font-size:11.5px;color:var(--dim);line-height:1.55}
+.inf{color:var(--gold);font-weight:700;margin-left:1px;cursor:help}
 
 .badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;white-space:nowrap}
 .badge.navy{background:#EDF1F6;color:var(--navy)}

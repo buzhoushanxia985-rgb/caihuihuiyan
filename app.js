@@ -22,7 +22,7 @@ const fmtPct = v => v === null || v === undefined
   : (v > 0 ? '+' : '') + v.toFixed(2) + '%';
 
 const STATUS = {
-  ok:         { cls: 'ok',   text: '已核对' },
+  ok:         { cls: 'ok',   text: '复算一致' },
   'calc-only':{ cls: 'warn', text: '仅复算' },
   manual:     { cls: 'bad',  text: '需人工核对' },
 };
@@ -89,7 +89,7 @@ function render(r) {
       <td class="num">${fmtYuan(rec.cur)}</td>
       <td class="num">${fmtYuan(rec.prev)}</td>
       <td class="num"><b>${fmtPct(rec.calc)}</b></td>
-      <td class="num">${rec.disclosed === null ? '—' : rec.disclosed.toFixed(2) + '%'}</td>
+      <td class="num">${rec.disclosed === null ? '—' : rec.disclosed.toFixed(2) + '%' + (rec.disclosedInferred ? '<span class="inf" title="按列位推断，需对照原文确认">*</span>' : '')}</td>
       <td><span class="badge ${st.cls}">${st.text}</span></td>
       <td>第 ${rec.source.page} 页</td>`;
     tr.addEventListener('click', () => selectRecord(rec, tr));
@@ -112,7 +112,9 @@ async function selectRecord(rec, tr) {
   detail.hidden = false;
   $('d-page').textContent = '第 ' + rec.source.page + ' 页';
   $('d-snippet').textContent = rec.source.snippet || '（该科目未在表中定位到原文行）';
-  $('d-note').textContent = rec.note ? '说明：' + rec.note : '数值与原文行已对齐，可对照页码复核。';
+  $('d-note').textContent = rec.note
+    ? '说明：' + rec.note
+    : '已定位到疑似来源行，请对照原文复核。';
   await renderPage(rec.source.page, rec.source.y);
 }
 

@@ -82,6 +82,9 @@ function parseSection(lines, pageOfLine, yOfLine) {
   let started = false;
   let i = 0;
 
+  // 表里是否真有"本期比上年增减"这类列，决定能否从列位推断披露同比
+  const hasYoyColumn = /增减|比上年/.test(lines.join(''));
+
   while (i < lines.length) {
     const line = lines[i];
     if (!started) {
@@ -118,8 +121,15 @@ function parseSection(lines, pageOfLine, yOfLine) {
       const pcts = nums.filter(n => n.pct);
       const cur = amounts.length ? amounts[0].value : null;
       const prev = amounts.length > 1 ? amounts[1].value : null;
-      const disclosed = pcts.length ? pcts[0].value
-        : (amounts.length > 2 && Math.abs(amounts[2].value) < 5000 ? amounts[2].value : null);
+
+      // 披露同比只从两处取：① 明确带 % 的记号；② 表里确有"增减"列，且第三个数字处于百分比量级。
+      // 取不到就留空，不猜。早先"第三个金额 <5000 就当百分比"的兜底，会把差额金额误当增速。
+      let disclosed = pcts.length ? pcts[0].value : null;
+      let disclosedInferred = false;
+      if (disclosed === null && hasYoyColumn && amounts.length >= 4 && Math.abs(amounts[2].value) <= 300) {
+        disclosed = amounts[2].value;
+        disclosedInferred = true;
+      }
 
       let calc = null;
       if (cur !== null && prev !== null && prev !== 0) calc = ((cur - prev) / Math.abs(prev)) * 100;
@@ -127,14 +137,25 @@ function parseSection(lines, pageOfLine, yOfLine) {
       const prevNegative = prev !== null && prev < 0;
       let status = 'ok', note = '';
       if (cur === null || prev === null) { status = 'manual'; note = '本期或上期数值未识别，需人工核对'; }
-      else if (disclosed === null) { status = 'calc-only'; note = '报告未给出可比增减幅，仅提供复算值'; }
-      else if (Math.abs(calc - disclosed) > 0.06) { status = 'manual'; note = `复算值与披露值相差 ${(calc - disclosed).toFixed(2)} 个百分点，需人工核对`; }
-      if (prevNegative) note = (note ? note + '；' : '') + '上期为负值，同比按绝对值口径复算';
+      else if (prev === 0) { status = 'manual'; note = '上期为 0，同比无定义'; }
+      else if (disclosed === null) { status = 'calc-only'; note = '报告未给出可识别的披露增减幅，只给复算值'; }
+      else {
+        // 判定与展示口径统一：都按两位小数对齐后再比，不用经验容差
+        const cr = Number(calc.toFixed(2));
+        const dr = Number(disclosed.toFixed(2));
+        if (cr !== dr) {
+          status = 'manual';
+          note = `复算 ${cr.toFixed(2)}% 与披露 ${dr.toFixed(2)}% 不一致，需人工核对`;
+        } else if (disclosedInferred) {
+          note = '披露值按"本期比上年增减"列位推断，需对照原文确认';
+        }
+      }
+      if (prevNegative) note = (note ? note + '；' : '') + '上期为负值，同比按上期绝对值口径复算';
 
       found.set(key, {
         key,
         label: SUBJECTS.find(s => s.key === key).label,
-        cur, prev, calc, disclosed,
+        cur, prev, calc, disclosed, disclosedInferred,
         yoyFlag: calc !== null && Math.abs(calc) >= 30,
         prevNegative,
         status, note,
@@ -155,10 +176,17 @@ function detectCompany(firstLines) {
   return { company: m ? m[0] : '', period: y ? `${y[1]} 年年度报告` : '' };
 }
 
-function detectUnit(pagesText) {
-  if (/单位\s*[：:]\s*万元/.test(pagesText)) return { factor: 10000, label: '万元' };
-  if (/单位\s*[：:]\s*千元/.test(pagesText)) return { factor: 1000, label: '千元' };
-  return { factor: 1, label: '元' };
+function detectUnit(sectionText) {
+  // 认“单位：元 / 金额单位（人民币）万元 / 单位: 人民币千元”等写法；认不出就返回 null，不默认成“元”
+  const m = sectionText.match(/(?:金额)?单位\s*[：:]?\s*[（(]?\s*(?:人民币)?\s*(亿元|万元|千元|元)/);
+  const dec = m ? m[1] : '';
+  if (dec === '亿元') return { factor: 100000000, label: '亿元' };
+  if (dec === '万元') return { factor: 10000, label: '万元' };
+  if (dec === '千元') return { factor: 1000, label: '千元' };
+  if (dec === '元') return { factor: 1, label: '元' };
+  // 没有单位说明时，只在科目名自带"（元）"的情况下认成元
+  if (/[（(]元[）)]/.test(sectionText)) return { factor: 1, label: '元（按科目名标注）' };
+  return { factor: null, label: '未识别' };
 }
 
 /**
@@ -189,8 +217,8 @@ export async function extractAnnualReport(doc, { maxScan = 40, span = 2 } = {}) 
     for (const l of ls) { lines.push(l.text); pageOfLine.push(p); yOfLine.push(l.y); }
   }
 
-  const unit = detectUnit(lines.slice(0, 120).join(''));
-  log.push(`金额单位：${unit.label}`);
+  const unit = detectUnit(lines.join(''));
+  log.push(unit.factor === null ? '金额单位未识别（不做换算，全部标记需人工核对）' : `金额单位：${unit.label}`);
 
   const found = parseSection(lines, pageOfLine, yOfLine);
   const records = SUBJECTS.map(s => found.get(s.key) || {
@@ -198,16 +226,23 @@ export async function extractAnnualReport(doc, { maxScan = 40, span = 2 } = {}) 
     yoyFlag: false, status: 'manual', note: '未在该表定位到该科目', source: { page: hitPage, snippet: '' },
   });
 
-  if (unit.factor !== 1) {
+  if (unit.factor && unit.factor !== 1) {
     for (const r of records) {
       if (r.cur !== null) r.cur *= unit.factor;
       if (r.prev !== null) r.prev *= unit.factor;
+    }
+  }
+  if (unit.factor === null) {
+    // 单位不确定就不换算、不下"一致"结论
+    for (const r of records) {
+      r.status = 'manual';
+      r.note = (r.note ? r.note + '；' : '') + '金额单位未识别，需人工核对';
     }
   }
 
   const okCount = records.filter(r => r.status === 'ok').length;
   const calcCount = records.filter(r => r.status === 'calc-only').length;
   const manualCount = records.filter(r => r.status === 'manual').length;
-  log.push(`4 个科目：${okCount} 条复算值与报告披露一致，${calcCount} 条仅给复算值，${manualCount} 条标记需人工核对`);
+  log.push(`4 个科目：${okCount} 条复算值在规则阈值内与披露一致，${calcCount} 条只给复算值，${manualCount} 条标记需人工核对`);
   return { company, period, unit, pages: doc.numPages, records, log };
 }
