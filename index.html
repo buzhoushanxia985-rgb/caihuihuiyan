@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>财报慧眼 · 年报关键科目提取与复算（原型）</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316283C'/%3E%3Crect x='6' y='14' width='20' height='3' fill='%23B4782D'/%3E%3Crect x='6' y='20' width='13' height='3' fill='%23B4782D'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="mark">财</div>
+    <div>
+      <h1>财报慧眼 <span class="tag">可运行原型</span></h1>
+      <p class="sub">年报关键科目提取 · 同比复算 · 出处定位</p>
+    </div>
+  </div>
+  <div class="privacy">文件在本机浏览器内解析，不上传到服务器</div>
+</header>
+
+<main class="wrap">
+
+  <section class="panel left">
+    <div id="drop" class="drop">
+      <p class="drop-title">把年报 PDF 拖到这里</p>
+      <p class="drop-sub">也可以选择文件，或用内置样例直接试</p>
+      <div class="drop-actions">
+        <button id="pick" class="btn primary">选择 PDF 文件</button>
+        <button id="sample" class="btn ghost">用内置样例</button>
+      </div>
+      <input id="file" type="file" accept="application/pdf" hidden />
+      <p id="fname" class="fname"></p>
+    </div>
+
+    <div class="meta" id="meta" hidden>
+      <div class="meta-row"><span>公司</span><b id="m-company">—</b></div>
+      <div class="meta-row"><span>报告期</span><b id="m-period">—</b></div>
+      <div class="meta-row"><span>金额单位</span><b id="m-unit">—</b></div>
+      <div class="meta-row"><span>报告页数</span><b id="m-pages">—</b></div>
+      <div class="meta-row"><span>核对通过</span><b id="m-pass">—</b></div>
+    </div>
+
+    <div class="steps">
+      <h2>提取流程</h2>
+      <ol id="log"></ol>
+    </div>
+
+    <div class="actions">
+      <button id="export" class="btn ghost" disabled>导出核对记录 CSV</button>
+    </div>
+  </section>
+
+  <section class="panel right">
+    <div class="result-head">
+      <h2>关键科目提取结果</h2>
+      <p class="hint">点任意一行，右侧回原报告该页核对</p>
+    </div>
+
+    <div class="table-wrap">
+      <table id="table">
+        <thead>
+          <tr>
+            <th>科目</th>
+            <th class="num">本期</th>
+            <th class="num">上期</th>
+            <th class="num">程序复算同比</th>
+            <th class="num">报告披露</th>
+            <th>核对</th>
+            <th>出处</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr class="empty"><td colspan="7">还没有数据。上传一份年报，或先用内置样例试跑。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="banner" class="banner" hidden></div>
+
+    <div id="detail" class="detail" hidden>
+      <div class="detail-head">
+        <h3>回原文核对</h3>
+        <span id="d-page" class="badge navy"></span>
+      </div>
+      <p id="d-snippet" class="snippet"></p>
+      <p id="d-note" class="d-note"></p>
+      <div class="canvas-wrap">
+        <canvas id="canvas"></canvas>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <p><b>口径与边界：</b>本原型只做三件事——从公开年报中提取指定科目、按固定口径用程序复算同比、把每个数值定位回原报告页码。同比一律由脚本计算并与报告披露值对照，差异超过 0.06 个百分点即标记"需人工核对"；识别不足的记录不给猜测值。不提供解读、评级、目标价或任何投资结论，读到的数字请回原报告复核。</p>
+  <p class="foot-dim">样本：公开渠道披露的 A 股年度报告。当前版本覆盖"主要会计数据"表内的 4 个科目，暂不覆盖季报、港股与境外报表格式。</p>
+</footer>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
