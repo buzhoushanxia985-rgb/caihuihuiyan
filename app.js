@@ -62,6 +62,7 @@ async function handlePdf(buf, name) {
     setLog([...result.log, `解析耗时约 ${cost} 秒（本机浏览器内完成）`]);
     render(result);
     renderInsight(result);
+    const g = document.getElementById('guide'); if (g) g.remove();
     $('export').disabled = !result.records.length;
   } catch (e) {
     console.error(e);
@@ -400,4 +401,10 @@ if (/[?&]demo=personal/.test(location.search)) {
     document.querySelector('.tab[data-mode="personal"]').click();
     $('psample').click();
   }, 150));
+}
+/* 导览条：出结果后自动收起，也可手动关 */
+const guide = $('guide');
+if (guide) {
+  $('guide-x').addEventListener('click', () => guide.remove());
+  if (/[?&]demo=/.test(location.search)) guide.remove();
 }

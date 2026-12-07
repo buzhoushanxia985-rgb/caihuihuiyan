@@ -195,3 +195,11 @@ canvas{display:block;width:100%;height:auto}
 
 [hidden]{display:none !important}
 
+
+/* ===== 首屏导览 ===== */
+.guide{grid-column:1 / -1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  border:1px dashed #e0cba3;background:#fffdf6;border-radius:9px;padding:9px 14px;font-size:13px;color:#5a4a2c}
+.guide b{color:#8a6321;font-size:12px;letter-spacing:.06em}
+.guide span{line-height:1.6}
+.guide-x{margin-left:auto;border:0;background:transparent;color:#9a8a6a;font-size:17px;line-height:1;cursor:pointer;padding:2px 6px}
+.guide-x:hover{color:#5a4a2c}
