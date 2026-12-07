@@ -1,5 +1,6 @@
 import * as pdfjsLib from './vendor/pdf.min.mjs';
 import { extractAnnualReport } from './extract.js';
+import { companyInsight, analyzeLedger, parseLedgerCsv } from './insight.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs';
 
@@ -60,6 +61,7 @@ async function handlePdf(buf, name) {
 
     setLog([...result.log, `解析耗时约 ${cost} 秒（本机浏览器内完成）`]);
     render(result);
+    renderInsight(result);
     $('export').disabled = !result.records.length;
   } catch (e) {
     console.error(e);
@@ -221,4 +223,181 @@ window.addEventListener('resize', () => {
 // 演示用：地址后加 ?demo=1 自动加载内置样例，方便评审一键看效果
 if (/[?&]demo=1/.test(location.search)) {
   window.addEventListener('load', () => setTimeout(() => $('sample').click(), 120));
+}
+
+/* ================= 结论卡（企业版） ================= */
+
+const TONE_TEXT = { good: '偏正面', warn: '要留意', bad: '压力不小', flat: '中性' };
+
+function renderInsight(r) {
+  const box = $('insight');
+  if (!r || !r.records || !r.records.length) { box.hidden = true; return; }
+  const ins = companyInsight(r.records);
+  box.hidden = false;
+  $('i-tone').textContent = TONE_TEXT[ins.tone] || '中性';
+  $('i-tone').className = 'badge ' + (ins.tone === 'good' ? 'ok' : ins.tone === 'warn' || ins.tone === 'bad' ? 'warn' : 'flat');
+  $('i-line').textContent = ins.oneLine;
+
+  const more = $('i-more');
+  more.innerHTML = '';
+  for (const s of ins.more) {
+    const li = document.createElement('li');
+    li.textContent = s;
+    more.appendChild(li);
+  }
+
+  const mw = $('i-metrics');
+  mw.innerHTML = '';
+  for (const m of ins.metrics) {
+    const d = document.createElement('div');
+    d.className = 'metric ' + (m.tone || 'flat');
+    d.innerHTML = `<span class="m-label">${m.label}</span><b class="m-value">${m.value}</b><span class="m-hint">${m.hint}</span>`;
+    mw.appendChild(d);
+  }
+  $('i-note').textContent = ins.disclaimer;
+}
+
+/* ================= 模式切换 ================= */
+
+const views = { company: $('view-company'), personal: $('view-personal') };
+const taglines = {
+  company: '企业版：年报关键科目提取 · 同比复算 · 出处定位',
+  personal: '个人版：把同一套规则用在自己的账单上 · 月度结构 · 可执行的省钱建议',
+};
+
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const mode = btn.dataset.mode;
+    document.querySelectorAll('.tab').forEach(b => {
+      const on = b === btn;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    for (const k of Object.keys(views)) views[k].hidden = k !== mode;
+    $('tagline').textContent = taglines[mode];
+    if (mode === 'personal') {
+      renderPersonal(personal);
+    }
+  });
+});
+
+/* ================= 个人版 ================= */
+
+const plog = $('plog');
+let personal = null;
+
+function psetLog(lines) {
+  plog.innerHTML = '';
+  for (const t of lines) {
+    const li = document.createElement('li');
+    li.textContent = t;
+    plog.appendChild(li);
+  }
+}
+
+async function handleLedger(text, name) {
+  $('pfname').textContent = '文件：' + name;
+  const t0 = performance.now();
+  const rows = parseLedgerCsv(text);
+  if (!rows.length) {
+    psetLog(['没有读到可用记录：请确认 CSV 有“日期/金额/类别/备注”四列，金额是数字。']);
+    $('pi-empty').hidden = false;
+    $('pi-empty').textContent = '这份文件里没解析出记录，换一份 CSV 再试。';
+    $('pinsight').hidden = true;
+    return;
+  }
+  const months = [...new Set(rows.map(r => (r.date || '').slice(0, 7)))].filter(Boolean).sort();
+  const cost = ((performance.now() - t0) / 1000).toFixed(2);
+  psetLog([
+    `读取 ${rows.length} 条记录，覆盖 ${months.length} 个月（${months[0]} → ${months[months.length - 1]}）`,
+    '按“日记账”口径汇总：金额一律视为支出，退款/收入请记成负数或单独剔除',
+    `纯本地计算，耗时 ${cost} 秒`,
+    '规则引擎给出结构判断与省钱建议，每条都写了依据',
+  ]);
+
+  personal = analyzeLedger(rows);
+  $('pmeta').hidden = false;
+  $('p-month').textContent = personal.month;
+  $('p-count').textContent = personal.count + ' 笔';
+  $('p-total').textContent = '¥' + Number(personal.total).toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+  renderPersonal(personal);
+}
+
+function renderPersonal(p) {
+  if (!p) return;
+  $('pi-empty').hidden = true;
+  $('pinsight').hidden = false;
+  $('pi-line').textContent = p.oneLine;
+
+  const mw = $('pi-metrics');
+  mw.innerHTML = '';
+  for (const m of p.metrics) {
+    const d = document.createElement('div');
+    d.className = 'metric ' + (m.tone || 'flat');
+    d.innerHTML = `<span class="m-label">${m.label}</span><b class="m-value">${m.value}</b><span class="m-hint">${m.hint}</span>`;
+    mw.appendChild(d);
+  }
+
+  const tw = $('pi-tips');
+  tw.innerHTML = '';
+  for (const t of p.tips) {
+    const d = document.createElement('div');
+    d.className = 'tip ' + (t.tone || 'flat');
+    d.innerHTML = `<p class="tip-title">${t.title}</p><p class="tip-detail">${t.detail}</p><p class="tip-verdict">${t.verdict}</p>`;
+    tw.appendChild(d);
+  }
+  $('pi-note').textContent = p.disclaimer;
+
+  const cw = $('pi-cats');
+  cw.innerHTML = '';
+  const max = p.cats[0].amount || 1;
+  for (const c of p.cats) {
+    const row = document.createElement('div');
+    row.className = 'cat' + (c.fixed ? ' fixed' : '');
+    row.innerHTML = `
+      <span class="cat-name">${c.name}${c.fixed ? '<i class="pill">固定</i>' : ''}</span>
+      <span class="cat-bar"><i style="width:${Math.max(3, c.amount / max * 100).toFixed(1)}%"></i></span>
+      <span class="cat-num">¥${Number(c.amount).toLocaleString('zh-CN', { maximumFractionDigits: 2 })}</span>
+      <span class="cat-share">${c.share.toFixed(0)}% · ${c.count} 笔</span>`;
+    cw.appendChild(row);
+  }
+}
+
+$('ppick').addEventListener('click', () => $('pfile').click());
+$('pfile').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (f) handleLedger(await f.text(), f.name);
+});
+
+$('psample').addEventListener('click', async () => {
+  $('psample').disabled = true;
+  try {
+    const res = await fetch('./samples/个人账单样例.csv');
+    if (!res.ok) throw new Error('样例文件未找到');
+    handleLedger(await res.text(), '内置样例：虚构的三个月的个人账单');
+  } catch (e) {
+    $('pi-empty').hidden = false;
+    $('pi-empty').textContent = '样例载入失败：' + e.message;
+  } finally {
+    $('psample').disabled = false;
+  }
+});
+
+['dragenter', 'dragover'].forEach(t => $('pdrop').addEventListener(t, e => {
+  e.preventDefault(); $('pdrop').classList.add('over');
+}));
+['dragleave', 'drop'].forEach(t => $('pdrop').addEventListener(t, e => {
+  e.preventDefault(); $('pdrop').classList.remove('over');
+}));
+$('pdrop').addEventListener('drop', async e => {
+  const f = e.dataTransfer.files[0];
+  if (f) handleLedger(await f.text(), f.name);
+});
+
+// ?demo=personal 直接看个人版
+if (/[?&]demo=personal/.test(location.search)) {
+  window.addEventListener('load', () => setTimeout(() => {
+    document.querySelector('.tab[data-mode="personal"]').click();
+    $('psample').click();
+  }, 150));
 }
